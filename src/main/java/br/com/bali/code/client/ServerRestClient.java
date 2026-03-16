@@ -22,6 +22,7 @@ public interface ServerRestClient {
      */
     @GET
     @Path("/health")
+    @Produces(MediaType.TEXT_PLAIN)
     Response health();
 
     /**
@@ -30,6 +31,8 @@ public interface ServerRestClient {
      */
     @POST
     @Path("/save")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
     Response save(DataPayload payload);
 
     /**
@@ -38,5 +41,6 @@ public interface ServerRestClient {
      */
     @POST
     @Path("/replicate")
+    @Consumes(MediaType.APPLICATION_JSON)
     Response replicate(DataPayload payload);
 }

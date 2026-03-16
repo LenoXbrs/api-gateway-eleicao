@@ -1,15 +1,16 @@
 package br.com.bali.code.service;
 
-import br.com.bali.code.client.ServerRestClient;
 import br.com.bali.code.model.ServerInfo;
 import br.com.bali.code.model.ServerStatus;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.core.Response;
-import org.eclipse.microprofile.rest.client.RestClientBuilder;
 
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.logging.Logger;
 
 @ApplicationScoped
@@ -58,14 +59,21 @@ public class HealthCheckService {
 
     private boolean checkServerHealth(String url) {
         try {
-            ServerRestClient client = RestClientBuilder.newBuilder()
-                    .baseUri(URI.create(url))
-                    .build(ServerRestClient.class);
+            HttpClient client = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofMillis(2000))
+                    .build();
 
-            Response response = client.health();
-            return response.getStatus() == 200;
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url + "/health"))
+                    .timeout(Duration.ofMillis(3000))
+                    .GET()
+                    .build();
+
+            HttpResponse<Void> response = client.send(request, HttpResponse.BodyHandlers.discarding());
+            return response.statusCode() == 200;
         } catch (Exception e) {
             // Em caso de Connection Refused, Timeout, etc., o nó está inalcançável
+            LOG.warning("Health check falhou para " + url + ": " + e.getMessage());
             return false;
         }
     }
